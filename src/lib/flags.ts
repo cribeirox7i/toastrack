@@ -48,6 +48,7 @@ const NOME_PARA_CODIGO: Record<string, string> = {
   tailandia: "th",
   uruguai: "uy",
   liechtenstein: "li",
+  marrocos: "ma",
   eslovaquia: "sk",
   suica: "ch",
   suíça: "ch",

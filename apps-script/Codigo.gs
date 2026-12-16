@@ -1089,6 +1089,75 @@ function corrigirCompartilhamentoDeUmaAba(aba) {
 }
 
 /**
+ * Versão paginada de `corrigirCompartilhamentoDeUmaAba` para abas grandes (ex: beer ~4000 linhas)
+ * que estouram o timeout de 6 minutos do Apps Script quando processadas de uma vez.
+ *
+ * Como usar no editor:
+ *   1. Selecione `corrigirCompartilhamentoBatch` no dropdown e clique em Executar.
+ *      (primeira rodada: startIndex = 0, processa as primeiras 200 linhas com foto)
+ *   2. Veja nos logs a mensagem "PRÓXIMA RODADA: startIndex=NNN" e anote o número.
+ *   3. No código, ajuste o valor padrão de startIndex (ou crie um wrapper com aquele número)
+ *      e execute novamente. Repita até ver "CONCLUÍDO".
+ *
+ * Idempotente: arquivos já públicos são pulados sem chamar setSharing de novo.
+ */
+/**
+ * Lê só os fileIds da coluna de imagem de uma aba sem passar pelo lerTabela completo.
+ * Retorna array de {id, fileId} — só linhas que têm foto.
+ */
+function lerFileIdsDaAba(aba, coluna) {
+  var sh = getSheet(aba);
+  var values = sh.getDataRange().getValues();
+  if (values.length < 2) return [];
+  var headers = values[0].map(String);
+  var idIdx = headers.indexOf('id');
+  var colIdx = headers.indexOf(coluna);
+  if (colIdx === -1) throw new Error('Coluna não encontrada: ' + coluna);
+  var resultado = [];
+  for (var i = 1; i < values.length; i++) {
+    var raw = String(values[i][colIdx] || '');
+    var m = /\/d\/([\w-]+)/.exec(raw);
+    if (m) resultado.push({ id: values[i][idIdx], fileId: m[1] });
+  }
+  return resultado;
+}
+
+function corrigirCompartilhamentoBatch(aba, startIndex, batchSize) {
+  aba = aba || 'beer';
+  startIndex = startIndex || 0;
+  batchSize = batchSize || 50;
+
+  var coluna = COLUNA_IMG_URL_POR_ABA[aba];
+  if (!coluna) throw new Error('Aba sem coluna de imagem configurada: ' + aba);
+
+  var comFoto = lerFileIdsDaAba(aba, coluna);
+  var lote = comFoto.slice(startIndex, startIndex + batchSize);
+  var ok = 0, falharam = 0;
+
+  lote.forEach(function(item) {
+    try {
+      // setSharing é idempotente: chamar em arquivo já público não muda nada.
+      DriveApp.getFileById(item.fileId)
+        .setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      ok++;
+    } catch (err) {
+      falharam++;
+      Logger.log('ERRO id=' + item.id + ' fileId=' + item.fileId + ': ' + err);
+    }
+  });
+
+  var fim = startIndex + lote.length;
+  Logger.log('[' + aba + '] lote ' + startIndex + '-' + fim + '/' + comFoto.length +
+    ' | ok=' + ok + ' erros=' + falharam);
+
+  if (fim < comFoto.length) {
+    Logger.log('PRÓXIMA RODADA: startIndex=' + fim + ' (de ' + comFoto.length + ' com foto)');
+  } else {
+    Logger.log('CONCLUÍDO: todas as ' + comFoto.length + ' fotos da aba ' + aba + ' verificadas.');
+  }
+}
+
+/**
  * Remove da aba `log` as linhas repetidas (mesmo log_id), mantendo a primeira de cada. Limpa o
  * estrago das retentativas anteriores à deduplicação de `inserirLinhas` (2026-09-29). Rodar
  * manualmente no editor; idempotente. Loga quantas removeu.
