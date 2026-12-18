@@ -71,10 +71,10 @@ function Splash() {
   const Glyph = SPLASH_GLYPHS[index];
 
   return (
-    <div className="flex flex-1 items-center justify-center">
-      <div className="relative flex size-14 items-center justify-center rounded-full bg-accent-soft">
-        <span className="absolute inset-0 animate-ping rounded-full bg-accent-soft" />
-        <Glyph key={index} className="relative size-7 animate-[splash-pop_0.5s_ease-out] text-accent" />
+    <div className="flex flex-1 items-center justify-center bg-white">
+      <div className="relative flex size-14 items-center justify-center rounded-full bg-black/10">
+        <span className="absolute inset-0 animate-ping rounded-full bg-black/10" />
+        <Glyph key={index} className="relative size-7 animate-[splash-pop_0.5s_ease-out] text-black" />
       </div>
     </div>
   );
