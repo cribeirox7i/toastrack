@@ -7,7 +7,7 @@
  * Registered by src/components/ServiceWorkerRegister.tsx. Its scope is whatever
  * path it's served from (root in dev, /toastrack/ on GitHub Pages).
  */
-const CACHE = "toastrack-v2";
+const CACHE = "toastrack-v3";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
